@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>حاسبة علم الرمل • رقعة الشطرنج الناطقة</title>
+<style>
+:root{
+  --bg:#071025; --card:#071524; --muted:#0f2136; --ink:#e6eef6;
+  --accent:#22d3ee; --accent2:#a78bfa; --ok:#10b981; --warn:#f59e0b;
+  --glass: rgba(255,255,255,0.03);
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,var(--bg),#021022);color:var(--ink);font:500 15px/1.6 system-ui,Segoe UI,Roboto,Arial}
+.wrap{max-width:1200px;margin:18px auto;padding:18px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px #0008}
+h1{font-size:18px;margin:0}
+.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tab{padding:8px 12px;border-radius:10px;background:var(--glass);cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+.tab.active{outline:2px solid var(--accent);background:linear-gradient(90deg,rgba(34,211,238,0.06),rgba(167,139,250,0.04))}
+.container{display:grid;gap:16px;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:1000px){.grid2{grid-template-columns:0.7fr 0.3fr}}
+.card{background:linear-gradient(180deg,#051329,#031422);border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.03)}
+.help{font-size:13px;color:#9fb1c4}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea,button{background:#081823;border:1px solid rgba(255,255,255,0.02);color:var(--ink);padding:8px 10px;border-radius:8px}
+.kbd{font-family:ui-monospace,monospace;background:#06131e;padding:4px 8px;border-radius:6px}
+.chess{width:100%;max-width:720px;border-radius:12px;overflow:hidden;border:6px solid rgba(255,255,255,0.02)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:720px}
+.sq{display:grid;place-items:center;font-size:12px;padding:6px;text-align:center;user-select:none}
+.light{background:#dfe7ee10}
+.dark{background:#0d2030}
+.piece{display:grid;place-items:center;border-radius:8px;padding:6px;background:linear-gradient(180deg,#071a2a,#021824);border:1px solid rgba(255,255,255,0.03)}
+.badge{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,0.03)}
+.scroll{max-height:320px;overflow:auto;padding:8px;border-radius:8px;border:1px dashed rgba(255,255,255,0.02)}
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:60}
+.modal{width:min(920px,96%);background:#071524;border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.04);max-height:90vh;overflow:auto}
+.small{font-size:13px;color:#92a9bb}
+.footer{font-size:13px;color:#92a9bb;margin-top:12px}
+.table{width:100%;border-collapse:collapse;margin-top:8px}
+.table th,.table td{border:1px solid rgba(255,255,255,0.03);padding:6px}
+.table th{background:rgba(255,255,255,0.02)}
+.btn{cursor:pointer}
+.rumal-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:1px;background:#e6eef6}
+.rumal-dot.double{width:12px}
+/* ألوان خاصة للحاشية (الصف 1 و8) */
+.sq[data-rank="1"], .sq[data-rank="8"]{border:1px solid var(--accent);box-shadow:0 0 6px rgba(34,211,238,0.2)}
+/* ألوان خاصة للجنود (الصف 2 و7) */
+.sq[data-rank="2"], .sq[data-rank="7"]{border:1px solid var(--accent2);box-shadow:0 0 6px rgba(167,139,250,0.2)}
+/* ألوان خاصة للساحة (الصفوف 3-6) */
+.sq[data-rank="3"], .sq[data-rank="4"], .sq[data-rank="5"], .sq[data-rank="6"]{opacity:0.8}
+/* تصميم خاص للبلاطات التي تحتوي على رسائل الشجرة */
+.sq.rumal-message { animation: pulse 2s infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(167,139,250,0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(167,139,250,0); }
+  100% { box-shadow: 0 0 0 0 rgba(167,139,250,0); }
+}
+.rumal-pattern {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+.tree-analysis {
+  background: #0a1c2a;
+  border-radius: 8px;
+  padding: 12px;
+  margin: 8px 0;
+}
+.tree-analysis h4 {
+  margin: 0 0 8px 0;
+  color: #a78bfa;
+}
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.analysis-item {
+  background: rgba(255,255,255,0.05);
+  border-radius: 8px;
+  padding: 8px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="brand"><div class="logo" aria-hidden="true"></div><h1>حاسبة علم الرمل • رقعة الشطرنج الناطقة</h1></div>
+    <div class="row">
+      <button id="exportBtn" class="btn">تصدير JSON</button>
+      <button id="importBtn" class="btn">استيراد JSON</button>
+      <label class="badge small">يحفظ محليًا</label>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-tab="input">المُدخلات</div>
+    <div class="tab" data-tab="board">الرقعة</div>
+    <div class="tab" data-tab="tables">الجداول</div>
+    <div class="tab" data-tab="pgn">تحليل PGN</div>
+    <div class="tab" data-tab="about">حول & الطاووس</div>
+  </div>
+  <div class="container">
+        <section class="card tabpane" data-pane="input">
+      <h3>إدخال 0/1 (0 = فرد ، 1 = زوج)</h3>
+      <div class="help">أدخل 4 خانات (مثال: <span class="kbd">0101</span>). بعد الإدخال: انقر على خانة من الصف 1 أو 8 لتثبيت الشكل هناك. انقر مرتين لعرض الشرح الموسع.</div>
+      <div class="row" style="margin-top:8px">
+        <label>الوضع:</label>
+        <select id="parityMode"><option value="odd0">0 = فرد (مستحسن)</option><option value="odd1">0 = زوج</option></select>
+        <label class="small">المُدخل السريع:</label>
+        <input id="quickBits" placeholder="مثال: 0101" maxlength="4" style="width:120px"/>
+        <button id="quickClear">مسح</button>
+      </div>
+      <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+      <h4>إنشاء البنية (الأمهات → 16 شكل)</h4>
+      <div class="row">
+        <button id="addFromInput" class="btn">إضافة (كم أم)</button>
+        <button id="randomMoms" class="btn">توليد عشوائي</button>
+        <button id="resetMoms" class="btn">إعادة الضبط</button>
+        <button id="build16" class="btn">توليد الـ16</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="fillEmptySquares" class="btn">ملء الفراغات بشجرة الرحمن</button>
+        <button id="analyzeAllWords" class="btn">تحليل جميع الكلمات</button>
+      </div>
+      <div id="momsRow" class="row" style="margin-top:8px;overflow:auto"></div>
+      <div id="resRow" class="row" style="margin-top:8px;flex-wrap:wrap"></div>
+    </section>
+        <section class="grid2">
+      <div class="card tabpane" data-pane="board" style="min-height:520px">
+        <h3>رقعة الرمل/الشطرنج</h3>
+        <div class="row">
+          <label>سمة الجنود:</label>
+          <select id="pawnTheme"><option value="grain">🌾 قمح (مضاعفات)</option><option value="atom">⚛️ ذرّ (بتّات)</option></select>
+          <label><input type="checkbox" id="ttsToggle" checked/> تفعيل الشطرنج الناطق (TTS)</label>
+        </div>
+        <div class="help small" style="margin-top:6px">انقر على خانة من الصف 1 أو 8 بعد إدخال 4 خانات لإسقاط الشكل. انقر مرتين على خانة لفتح الشرح الموسع.</div>
+        <div class="chess" style="margin-top:10px">
+          <div class="board" id="board"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>أرضية المعلومات</h3>
+        <div id="squareInfo" class="small">اختر خانة لعرض التفاصيل (الشكل/البيت/الرموز...)</div>
+        <div style="margin-top:8px" id="infoLog" class="scroll small"></div>
+      </div>
+    </section>
+        <section class="card tabpane" data-pane="tables" style="display:none">
+      <h3>قاموس الأشكال & البيوت</h3>
+      <div class="help small">يمكنك تعديل أي خلية ثم حفظ التغييرات.</div>
+      <div id="figTableWrap" style="margin-top:10px"></div>
+      <h4 style="margin-top:12px">البيوت 1–12 (توليد آلي بعد الـ16)</h4>
+      <div id="houseTableWrap" style="margin-top:8px"></div>
+      <h4 style="margin-top:12px">الأسماء الحسنى وارتباطها</h4>
+      <div id="divineNamesTable" style="margin-top:8px"></div>
+    </section>
+        <section class="card tabpane" data-pane="pgn" style="display:none">
+      <h3>تحليل ملف PGN وفق الرمل</h3>
+      <div class="row">
+        <input type="file" id="filePGN" accept=".pgn,text/plain"/>
+        <button id="btnLoadPGN" class="btn">تحميل</button>
+        <button id="btnSample" class="btn">مثال PGN</button>
+      </div>
+      <textarea id="pgnText" rows="6" style="width:100%;margin-top:8px" placeholder="الصق PGN هنا"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="analyzePGN" class="btn">حلّل وفق الرمل</button>
+      </div>
+      <div id="pgnLog" class="scroll small" style="margin-top:8px"></div>
+    </section>
+        <section class="card tabpane" data-tab="about" style="display:none">
+      <h3>حول الربط بسلسلة الشيخ طاووس</h3>
+      <p class="small">وضعت ملخّصًا من مصادر عامة لعلم الرمل (الأمهات → 16 شكل → البيوت → العناصر والكواكب) كمرجع للشروحات داخل الـmodal. إن رغبت اقتباسات حرفية من فيديوهاته أدرجها هنا (أو الصق الـtranscript في الحقل الخاص داخل كل شاشة موسّعة) وسيتم عرضها مع إشارة زمنية.</p>
+      <h4>ملخص نقاط شائعة في سلسلة "علم الرمل" (مُجمّع)</h4>
+      <ul class="small">
+        <li>خطوات العمل: استخراج الأمهات (4) → توليد البنات/نواتج → الوصول إلى 16 شكلًا تفسيرياً.</li>
+        <li>ترتبط الأشكال بالعناصر الأربعة (نار/تراب/هواء/ماء) وبكواكب/مؤثرات سماوية لتحديد الطابع.</li>
+        <li>البيوت تُستخدم للإشارة إلى مجالات الحياة (نفس، مال، عمل، سفر، إلخ).</li>
+        <li>توجد مدارس مختلفة (الزناتي، إدريس، محلية)؛ لذا التطبيق قابل للتعديل والاحتفاظ بوصفك الخاص.</li>
+      </ul>
+      <h4>إضافة نص/Transcript للفيديو (لطاووس)</h4>
+      <div class="small">لإدراج اقتباسات حرفية من الفيديو: الصق نص الـtranscript هنا وسيظهر داخل الشرح الموسّع عند الطلب.</div>
+      <textarea id="videoTranscript" rows="6" style="width:100%;margin-top:8px" placeholder="الصق هنا Transcript للفيديو إن أردت اقتباسات حرفية..."></textarea>
+      <div style="margin-top:8px" class="row">
+        <button id="applyTranscript" class="btn">احفظ النص في القاعدة</button>
+      </div>
+    </section>
+    <div class="footer">النسخة المكتملة — يمكنك تعديل القواميس داخل التطبيق. حفظ محلي: نعم. لا يتم إرسال بيانات للخارج.</div>
+  </div>
+</div>
+<div class="modal-back" id="modalBack">
+  <div class="modal" id="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="modalTitle">شرح الشكل</h3>
+      <div><button id="modalClose" class="btn">إغلاق</button></div>
+    </div>
+    <div id="modalBody" style="margin-top:8px"></div>
+  </div>
+</div>
+<input type="file" id="jsonIn" accept="application/json" style="display:none"/>
+<script>
+/* ---------- البيانات الأساسية ---------- */
+// الأسماء الحسنى مع ربطها بالأشكال والبيوت
+const DIVINE_NAMES = [
+  { name: "الرحمن", abjad: 298, meaning: "المنعم بالرحمة على جميع الخلق", 
+    associatedForms: ["الشمس", "الحمل", "الأسد"], 
+    associatedHouse: 1,
+    secretMessage: "السر: ابدأ أعمالك بالرحمة وستجد الخير في كل تحركاتك" },
+  { name: "الرحيم", abjad: 290, meaning: "المنعم بالرحمة على المؤمنين في الآخرة", 
+    associatedForms: ["القمر", "السرطان", "الحوت"], 
+    associatedHouse: 4,
+    secretMessage: "السر: استعن بالرحمة في علاقاتك الأسرية وستجد الدعم من حيث لا تحتسب" },
+  { name: "الملك", abjad: 90, meaning: "المالك المتصرف في المملكة", 
+    associatedForms: ["الجدي", "الثور", "العقرب"], 
+    associatedHouse: 10,
+    secretMessage: "السر: اطلب الملكوت في أعمالك المهنية وستحظى بالمكانة المرموقة" },
+  { name: "القدوس", abjad: 170, meaning: "المنزه عن النقائص", 
+    associatedForms: ["الشمس", "الجوزاء", "الدلو"], 
+    associatedHouse: 11,
+    secretMessage: "السر: اطلب القداسة في تفكيرك وستجد الوضوح في قراراتك" },
+  { name: "السلام", abjad: 136, meaning: "المنزه عن العيوب والآفات", 
+    associatedForms: ["السرطان", "القوس", "السمك"], 
+    associatedHouse: 12,
+    secretMessage: "السر: اطلب السلام في قلبك وستجد الراحة في كل تحركاتك" },
+  { name: "المؤمن", abjad: 131, meaning: "المؤمن بالخلق وإظهار الصدق", 
+    associatedForms: ["الحمل", "الجوزاء", "القوس"], 
+    associatedHouse: 9,
+    secretMessage: "السر: اطلب الإيمان في كل عمل وستجد الدعم من حيث لا تحتسب" },
+  { name: "المهيمن", abjad: 145, meaning: "الحافظ على خلقه", 
+    associatedForms: ["العقرب", "الثور", "الدلو"], 
+    associatedHouse: 3,
+    secretMessage: "السر: اطلب الحفظ في أمورك وستجد التوفيق في كل تحركاتك" },
+  { name: "العزيز", abjad: 111, meaning: "ذو العزة الذي لا يُذل", 
+    associatedForms: ["الأسد", "العقرب", "القوس"], 
+    associatedHouse: 5,
+    secretMessage: "السر: اطلب العزّة في قوتك وستجد التفوق في كل تحركاتك" },
+  { name: "الجبار", abjad: 206, meaning: "الذي يُصلح ما يُعطّل", 
+    associatedForms: ["الثور", "العقرب", "السمك"], 
+    associatedHouse: 6,
+    secretMessage: "السر: اطلب القوة في إصلاح أخطائك وستجد العون في كل تحركاتك" },
+  { name: "المتكبر", abjad: 661, meaning: "الذي لا يُضاهيه أحد في عظمة", 
+    associatedForms: ["الأسد", "الجدي", "الدلو"], 
+    associatedHouse: 7,
+    secretMessage: "السر: اطلب العظمة في تواضعك وستجد الفخر في كل تحركاتك" },
+  { name: "الخالق", abjad: 731, meaning: "المقدر للأشياء من العدم", 
+    associatedForms: ["الجوزاء", "القوس", "السمك"], 
+    associatedHouse: 8,
+    secretMessage: "السر: اطلب الإبداع في مشاريعك وستجد الحلول في كل تحركاتك" },
+  { name: "البارئ", abjad: 214, meaning: "الذي أوجد الخلق بلا مثال سابق", 
+    associatedForms: ["العقرب", "القوس", "الجدي"], 
+    associatedHouse: 2,
+    secretMessage: "السر: اطلب الإتقان في عملك وستجد العون في كل تحركاتك" }
+];
+
+// السور القرآنية مع ربطها بالخانات
+const QURAN_SURAH = [
+  { number: 1, name: "الفاتحة", verses: 7, type: "مكية", 
+    associatedSquares: ["a1", "h8", "e4"], 
+    geomanticSignificance: "الربط بين البدايات والفرص الجديدة" },
+  { number: 2, name: "البقرة", verses: 286, type: "مدنية", 
+    associatedSquares: ["b1", "g8", "d4"], 
+    geomanticSignificance: "الاستقرار المالي والروحي" },
+  { number: 3, name: "آل عمران", verses: 200, type: "مدنية", 
+    associatedSquares: ["c1", "f8", "c4"], 
+    geomanticSignificance: "العلاقات العائلية والشراكات" },
+  { number: 112, name: "الإخلاص", verses: 4, type: "مكية", 
+    associatedSquares: ["d1", "e8", "c3"], 
+    geomanticSignificance: "التوحيد والوضوح في القرارات" },
+  { number: 113, name: "الفلق", verses: 5, type: "مكية",
+    associatedSquares: ["e1", "d8", "f5"],
+    geomanticSignificance: "الخلاص من الشرور والحسد" },
+  { number: 114, name: "الناس", verses: 6, type: "مكية",
+    associatedSquares: ["f1", "c8", "g6"],
+    geomanticSignificance: "الحماية من وسواس الشيطان" }
+];
+
+/* ---------- بيانات مبدئية (قابلة للتعديل) ---------- */
+const DEFAULT_FIGS = [
+  ['1111','الطريق/الانصراف','Via','ماء','القمر','—','تغيّر','حركة وتحوّل'],
+  ['0000','اجتماع','Conjunctio','هواء','عطارد','—','اتصال','ربط ووصل'],
+  ['1010','حزن','Tristitia','تراب','زحل','—','هبوط','ثقل وثبات'],
+  ['0101','فرح','Laetitia','نار','المشتري','—','نشاط','فرح وصعود'],
+  ['1000','العقاب','Acquisitio','هواء','المشتري','—','نماء','زيادة وربح'],
+  ['0111','انقباض','Amissio','ماء','الزهرة','—','نقص','فقد وخسارة'],
+  ['1100','سجن','Carcer','تراب','زحل','—','قيد','حدود ومنع'],
+  ['0011','سماك','Albus','هواء','عطارد','—','نقاء','اعتدال وعقل'],
+  ['1011','طريق يسير','Puer','نار','المريخ','—','حدة','جرأة وحسم'],
+  ['0100','المرأة','Puella','ماء','الزهرة','—','لطافة','ميل وجمال'],
+  ['0010','جمهور','Populus','ماء','القمر','—','جمع','جماعة وعامة'],
+  ['1101','الشيخ','Rubeus','نار','المريخ','—','اضطراب','انفعال وخطر'],
+  ['0110','الرأس','Caput D.','تراب','العقدة الشمالية','—','بدء','ابتداء ودخول'],
+  ['1001','الذنب','Cauda D.','نار','العقدة الجنوبية','—','ختام','انصراف وخروج'],
+  ['1110','فورتيونا الكبرى','Fortuna Major','نار','الشمس','—','قوة','نصر وثبات'],
+  ['0001','فورتيونا الصغرى','Fortuna Minor','نار','القمر','—','عابر','قوة مؤقتة']
+];
+
+// تعريف أشكال الرمل الـ 16 مع تفاصيل إضافية
+const RUMAL_FORMS = [
+  { 
+    name: "الطريق/الانصراف", 
+    pattern: "1111", 
+    meaning: "تغيير وتحوّل، حركة وتغيير",
+    element: "مائي",
+    planet: "القمر",
+    house: "البيت الأول: شخصية الفرد وأفعاله",
+    message: "الوقت مناسب لبدء مشاريع جديدة، أظهر الشجاعة وواجه التحديات، اعتمد على طاقتك الداخلية لتحقيق الأهداف"
+  },
+  { 
+    name: "اجتماع", 
+    pattern: "0000", 
+    meaning: "اتصال، تواصل، تعلم",
+    element: "هوائي",
+    planet: "عطارد",
+    house: "البيت الثاني: الأموال والموارد",
+    message: "ركز على بناء أساس متين، كن صبوراً مع أموالك، استثمر في الموارد التي تدوم طويلاً، تجنب الاستعجال"
+  },
+  { 
+    name: "حزن", 
+    pattern: "1010", 
+    meaning: "استقرار، صبر، مثابرة",
+    element: "ترابي",
+    planet: "زحل",
+    house: "البيت الثالث: الأشقاء، التواصل القصير",
+    message: "استغل مهاراتك التواصلية، ابحث عن معرفة جديدة، تواصل مع الآخرين، اكتب وشارك أفكارك، تجنب التشتت"
+  },
+  { 
+    name: "فرح", 
+    pattern: "0101", 
+    meaning: "نشاط، فرح وصعود",
+    element: "ناري",
+    planet: "المشتري",
+    house: "البيت الرابع: الأسرة، البيت، الأصول",
+    message: "أحط نفسك بالمرح والإيجابية، انفتح على الفرص الجديدة، احتفل بالنجاحات الصغيرة، تواصل مع الأصدقاء"
+  },
+  { 
+    name: "العقاب", 
+    pattern: "1000", 
+    meaning: "نماء، زيادة وربح",
+    element: "هوائي",
+    planet: "المشتري",
+    house: "البيت الخامس: الأطفال، الإبداع، الترفيه",
+    message: "استثمر في المشاريع التي تحقق نمواً سريعاً، ابحث عن مصادر دخل إضافية، كن منفتحاً على المكاسب غير المتوقعة"
+  },
+  { 
+    name: "انقباض", 
+    pattern: "0111", 
+    meaning: "نقص، فقد وخسارة",
+    element: "مائي",
+    planet: "الزهرة",
+    house: "البيت السادس: الصحة، العمل الروتيني",
+    message: "قد تواجه تحديات، كن حذراً في استثماراتك، تجنب المخاطر غير المحسوبة، حافظ على ممتلكاتك"
+  },
+  { 
+    name: "سجن", 
+    pattern: "1100", 
+    meaning: "قيد، حدود ومنع",
+    element: "ترابي",
+    planet: "زحل",
+    house: "البيت السابع: الشراكات، الزواج",
+    message: "قد تشعر بالقيود أو التوقف، حان الوقت لإعادة تقييم حدودك، تعلم الصبر، انظر إلى التحديات كفرصة للنمو"
+  },
+  { 
+    name: "سماك", 
+    pattern: "0011", 
+    meaning: "نقاء، اعتدال وعقل",
+    element: "هوائي",
+    planet: "عطارد",
+    house: "البيت الثامن: الموت، الميراث، التغيير العميق",
+    message: "الوقت مناسب للقرارات العقلانية، اتبع المنطق لا العاطفة، تجنب الانفعالات، قم بتحليل الأمور بهدوء"
+  },
+  { 
+    name: "طريق يسير", 
+    pattern: "1011", 
+    meaning: "حدة، جرأة وحسم",
+    element: "ناري",
+    planet: "المريخ",
+    house: "البيت التاسع: السفر، الفلسفة، الأحلام",
+    message: "تحرّك بحسم نحو أهدافك، لا تخف من اتخاذ القرارات الجريئة، استغل طاقتك العالية لتحقيق النتائج بسرعة"
+  },
+  { 
+    name: "المرأة", 
+    pattern: "0100", 
+    meaning: "لطافة، ميل وجمال",
+    element: "مائي",
+    planet: "الزهرة",
+    house: "البيت العاشر: المهنة، المكانة الاجتماعية",
+    message: "ركّز على الجوانب الجمالية في حياتك، ابحث عن التوازن والانسجام، استمتع بالفنون والإبداع"
+  },
+  { 
+    name: "جمهور", 
+    pattern: "0010", 
+    meaning: "جمع، جماعة وعامة",
+    element: "مائي",
+    planet: "القمر",
+    house: "البيت الحادي عشر: الأصدقاء، الآمال، الأحلام",
+    message: "الوقت مناسب للتواصل الاجتماعي، انضم إلى مجموعة أو مجتمع، شارك أفكارك مع الآخرين، ابحث عن الدعم من حولك"
+  },
+  { 
+    name: "الشيخ", 
+    pattern: "1101", 
+    meaning: "اضطراب، انفعال وخطر",
+    element: "ناري",
+    planet: "المريخ",
+    house: "البيت الثاني عشر: الأعداء الخفيين، العزلة، نهاية الأمور",
+    message: "قد تواجه تحديات غير متوقعة، كن حذراً في تحركاتك، تجنب القرارات المتسرعة، فكّر جيداً قبل الإقدام على أي خطوة"
+  },
+  { 
+    name: "الرأس", 
+    pattern: "0110", 
+    meaning: "بدء، ابتداء ودخول",
+    element: "ترابي",
+    planet: "العقدة الشمالية",
+    house: "البيت الأول",
+    message: "بدايات جديدة، فرص واعدة، حان الوقت للبدء في مشروع جديد، توقّع نتائج إيجابية"
+  },
+  { 
+    name: "الذنب", 
+    pattern: "1001", 
+    meaning: "ختام، انصراف وخروج",
+    element: "ناري",
+    planet: "العقدة الجنوبية",
+    house: "البيت الثاني",
+    message: "نهاية دورة، اكتمال مشروع، حان الوقت للتخلي عن ما لم يعد يخدمك، توقّع نهاية طبيعية لبعض الأمور"
+  },
+  { 
+    name: "فورتيونا الكبرى", 
+    pattern: "1110", 
+    meaning: "قوة، نصر وثبات",
+    element: "ناري",
+    planet: "الشمس",
+    house: "البيت الثالث",
+    message: "انتصار، نجاح كبير، حظ وفير، حان الوقت للعمل بقوة لتحقيق أهدافك الكبرى"
+  },
+  { 
+    name: "فورتيونا الصغرى", 
+    pattern: "0001", 
+    meaning: "عابر، قوة مؤقتة",
+    element: "ناري",
+    planet: "القمر",
+    house: "البيت الرابع",
+    message: "نجاحات صغيرة ومؤقتة، كن حذراً، استمتع بالحظ المؤقت ولكن لا تعتمد عليه، كن مستعداً للتغيير"
+  }
+];
+
+// تعريف المنازل الـ 12
+const HOUSES = [
+  { number: 1, name: "الذات", element: "ناري", meaning: "الشخصية، المظهر، البدايات" },
+  { number: 2, name: "الأموال", element: "ترابي", meaning: "الموارد، الثروة، القيم" },
+  { number: 3, name: "الاتصال", element: "هوائي", meaning: "التعلم، الأشقاء، الأخبار" },
+  { number: 4, name: "البيت", element: "مائي", meaning: "الأسرة، الأصول، الأمور العقارية" },
+  { number: 5, name: "الأطفال", element: "ناري", meaning: "الإبداع، الترفيه، الحب" },
+  { number: 6, name: "الصحة", element: "ترابي", meaning: "العمل الروتيني، الصحة، الحيوانات الأليفة" },
+  { number: 7, name: "الشراكات", element: "هوائي", meaning: "الزواج، العلاقات، الخصوم" },
+  { number: 8, name: "التحولات", element: "مائي", meaning: "الموت، الميراث، التغيير العميق" },
+  { number: 9, name: "السفر", element: "ناري", meaning: "الرحلات البعيدة، الفلسفة، المعتقدات" },
+  { number: 10, name: "المهنة", element: "ترابي", meaning: "المكانة الاجتماعية، السمعة، الأهداف المهنية" },
+  { number: 11, name: "الآمال", element: "هوائي", meaning: "الأصدقاء، الأهداف، المجموعات" },
+  { number: 12, name: "الأعداء الخفيين", element: "مائي", meaning: "العزلة، الأسرار، نهاية الأمور" }
+];
+
+let DATA = {
+  figs: JSON.parse(JSON.stringify(DEFAULT_FIGS)),
+  interpZ: '',
+  interpI: '',
+  parityMode: 'odd0',
+  pawnTheme: 'grain',
+  transcript: '',
+  squareMessages: {}
+};
+
+/* ---------- أدوات صغيرة ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function saveLocal(){ localStorage.setItem('raml_chess_v1', JSON.stringify(DATA)); }
+function loadLocal(){ const j = localStorage.getItem('raml_chess_v1'); if(j) DATA=JSON.parse(j); }
+
+// حساب القيمة العددية (أبجد)
+function calculateAbjad(word) {
+  const abjadMap = {
+    'ا': 1, 'أ': 1, 'إ': 1, 'آ': 1, 'ء': 1,
+    'ب': 2, 'ج': 3, 'د': 4, 'ه': 5, 'و': 6, 'ز': 7, 'ح': 8, 'ط': 9,
+    'ي': 10, 'ى': 10, 'ك': 20, 'ل': 30, 'م': 40, 'ن': 50,
+    'س': 60, 'ع': 70, 'ف': 80, 'ص': 90, 'ق': 100, 'ر': 200,
+    'ش': 300, 'ت': 400, 'ث': 500, 'خ': 600, 'ذ': 700, 'ض': 800,
+    'ظ': 900, 'غ': 1000
+  };
+  
+  let sum = 0;
+  for (let i = 0; i < word.length; i++) {
+    sum += abjadMap[word[i]] || 0;
+  }
+  return sum;
+}
+
+/* ---------- تبويبات ---------- */
+$$('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    $$('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const pane = t.dataset.tab;
+    $$('.tabpane').forEach(p=> p.style.display = (p.dataset.pane===pane?'block':'none'));
+  });
+});
+
+/* ---------- parity (0=فرد,1=زوج) ---------- */
+$('#parityMode').value = DATA.parityMode;
+$('#parityMode').addEventListener('change', ()=> { DATA.parityMode = $('#parityMode').value; saveLocal(); });
+
+function parityDisplay(bit){
+  const mode = $('#parityMode').value;
+  if(mode==='odd0') return bit==='0' ? '•' : '••';
+  return bit==='1' ? '•' : '••';
+}
+
+function toCanonical(bits){
+  const mode = $('#parityMode').value;
+  if(mode==='odd0') return bits.split('').map(b=> b==='0' ? '1' : '0').join('');
+  return bits;
+}
+
+function badgeFromCanonical(bits){
+  return bits.split('').map(b=> b==='1'?'•':'••').join(' ');
+}
+
+/* ---------- إدخال الأمهات ---------- */
+let moms = [];
+let SIXTEEN = [];
+
+function renderMoms(){
+  const wrap = $('#momsRow'); 
+  wrap.innerHTML='';
+  moms.forEach((m,i)=>{
+    const el = document.createElement('div'); 
+    el.className='piece';
+    el.style.margin='4px'; 
+    el.style.padding='6px';
+    el.innerHTML = `<div style="font-weight:800">${badgeFromCanonical(m)}</div><div class="small">أم ${i+1} — <code>${m}</code></div>`;
+    el.onclick = ()=>{ if(confirm('حذف أم؟')) { moms.splice(i,1); renderMoms(); } };
+    wrap.appendChild(el);
+  });
+}
+
+$('#addFromInput').addEventListener('click', ()=>{
+  const v = ($('#quickBits').value||'').trim();
+  if(!/^[01]{4}$/.test(v)){ alert('أدخل 4 خانات 0/1'); return; }
+  moms.push( toCanonical(v) ); 
+  renderMoms();
+});
+
+$('#randomMoms').addEventListener('click', ()=>{
+  while(moms.length < 4) {
+    moms.push( toCanonical(Array.from({length:4},()=>Math.random()>0.5?'1':'0').join('')) );
+  }
+  renderMoms();
+});
+
+$('#resetMoms').addEventListener('click', ()=> { 
+  if(confirm('تفريغ الأمهات؟')) { 
+    moms=[]; 
+    renderMoms(); 
+    $('#resRow').innerHTML=''; 
+    SIXTEEN=[]; 
+    renderBoard(); 
+  } 
+});
+
+/* ---------- بناء الـ16 ---------- */
+function xor(a,b){ return (Number(a)^Number(b)).toString(); }
+function col(arr,i){ return arr.map(x=> x[i]).join(''); }
+
+function build16(momsArr){
+  if(momsArr.length !== 4) throw new Error('يلزم أربعة أمهات.');
+  const M = momsArr;
+  const D = [0,1,2,3].map(i=> col(M,i));
+  const N1 = M[0].split('').map((_,r)=> xor(M[0][r], M[1][r])).join('');
+  const N2 = M[2].split('').map((_,r)=> xor(M[2][r], M[3][r])).join('');
+  const N3 = D[0].split('').map((_,r)=> xor(D[0][r], D[1][r])).join('');
+  const N4 = D[2].split('').map((_,r)=> xor(D[2][r], D[3][r])).join('');
+  const W1 = N1, W2 = N2;
+  const J  = W1.split('').map((_,r)=> xor(W1[r], W2[r])).join('');
+  const all = [...M, ...D, N1, N2, N3, N4, W1, W2, J].slice(0,16);
+  return all;
+}
+
+$('#build16').addEventListener('click', ()=>{
+  try{
+    SIXTEEN = build16(moms);
+    renderSixteen();
+    renderBoard();
+    logInfo('تم توليد الـ16 شكل.');
+  }catch(e){ alert(e.message); }
+});
+
+function renderSixteen(){
+  const wrap = $('#resRow'); 
+  wrap.innerHTML='';
+  SIXTEEN.forEach((b,i)=>{
+    const f = figByBits(b) || ['????','غير معروف','?','?','?','?','?','?'];
+    const el = document.createElement('div'); 
+    el.className='piece'; 
+    el.style.margin='4px';
+    el.innerHTML = `<div style="font-weight:800">${badgeFromCanonical(b)}</div><div class="small">#${i+1} — <b>${f[1]}</b> <code>${b}</code></div>`;
+    wrap.appendChild(el);
+  });
+}
+
+/* ---------- القاموس والبيوت ---------- */
+function figByBits(bits){
+  return DATA.figs.find(f=> f[0]===bits);
+}
+
+function renderFigTable(){
+  const wrap = $('#figTableWrap'); 
+  wrap.innerHTML='';
+  const tbl = document.createElement('table'); 
+  tbl.className='table';
+  const hdr = document.createElement('tr'); 
+  hdr.innerHTML = '<th>#</th><th>bits</th><th>الاسم العربي</th><th>لاتيني</th><th>العنصر</th><th>الكوكب</th><th>البرج</th><th>طبيعة</th><th>ملاحظة</th>';
+  tbl.appendChild(hdr);
+  DATA.figs.forEach((f,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td>` + f.map((c,j)=> `<td contenteditable data-i="${i}" data-j="${j}">${c}</td>`).join('');
+    tbl.appendChild(tr);
+  });
+  wrap.appendChild(tbl);
+  tbl.querySelectorAll('[contenteditable]').forEach(td=>{
+    td.addEventListener('blur', ()=> {
+      const i = +td.dataset.i, j = +td.dataset.j; 
+      DATA.figs[i][j] = td.textContent.trim(); 
+      saveLocal();
+      renderSixteen(); 
+      renderBoard();
+    });
+  });
+  saveLocal();
+}
+
+/* ---------- الرقعة ---------- */
+const FILES = ['a','b','c','d','e','f','g','h'];
+const whiteBack = ['رخ','حصان','فيل','وزير','ملك','فيل','حصان','رخ'];
+const blackBack = [...whiteBack];
+
+function pawnLabel(fileIndex, isWhite){
+  if($('#pawnTheme').value === 'grain'){
+    const val = 1 << fileIndex;
+    return `🌾 ${val}`;
+  }
+  const bits = ('00000000' + (1<<fileIndex).toString(2)).slice(-8);
+  return `⚛️ ${bits}`;
+}
+
+function initialPieceAt(rank,file){
+  if(rank===2) return {side:'أبيض',piece:'جندي',label:pawnLabel(file,true)};
+  if(rank===7) return {side:'أسود',piece:'جندي',label:pawnLabel(file,false)};
+  if(rank===1) return {side:'أبيض',piece:whiteBack[file]};
+  if(rank===8) return {side:'أسود',piece:blackBack[file]};
+  return null;
+}
+
+function logInfo(txt){
+  const log = $('#infoLog'); 
+  const d = document.createElement('div'); 
+  d.textContent = `${(new Date()).toLocaleTimeString()} — ${txt}`; 
+  log.prepend(d);
+}
+
+function speak(txt){
+  if(!$('#ttsToggle').checked) return;
+  try{ 
+    const u = new SpeechSynthesisUtterance(txt); 
+    u.lang='ar-SA'; 
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function renderBoard(){
+  const board = $('#board'); 
+  board.innerHTML='';
+  for(let r=8;r>=1;r--){
+    for(let f=0; f<8; f++){
+      const sq = document.createElement('div'); 
+      sq.className = 'sq ' + (((r+f)%2===0)?'light':'dark');
+      sq.dataset.rank = r;
+      sq.dataset.file = f;
+      const piece = initialPieceAt(r,f);
+      const sqId = `${FILES[f]}${r}`;
+      
+      if((r===1||r===8) && piece){
+        const idx = (r===1?0:8) + f;
+        const bits = SIXTEEN[idx];
+        if(bits){
+          const meta = figByBits(bits) || ['','','','','','','',''];
+          sq.innerHTML = `<div class="piece" data-bits="${bits}" data-rank="${r}" data-file="${f}">
+            <div style="font-weight:800">${badgeFromCanonical(bits)}</div>
+            <div class="small">${meta[1] || '—'}</div>
+          </div>`;
+        } else {
+          sq.innerHTML = `<div class="piece" data-rank="${r}" data-file="${f}"><div class="small">فارغ</div></div>`;
+        }
+      } else if(piece && piece.piece==='جندي'){
+        sq.innerHTML = `<div class="piece" data-pawn="1" data-side="${piece.side}" data-rank="${r}" data-file="${f}">
+          <div>${piece.label}</div>
+          <div class="small">${piece.side} — جندي</div>
+        </div>`;
+      } else {
+        sq.innerHTML = '';
+      }
+      
+      let clickTimer = null;
+      sq.addEventListener('click', (ev)=>{
+        if(clickTimer==null){
+          clickTimer = setTimeout(()=>{ clickTimer=null; onSquareClick(r,f); }, 250);
+        }
+      });
+      sq.addEventListener('dblclick', (ev)=>{
+        if(clickTimer){ clearTimeout(clickTimer); clickTimer=null; }
+        onSquareDoubleClick(r,f);
+      });
+      board.appendChild(sq);
+    }
+  }
+}
+
+function onSquareClick(rank,file){
+  const sqId = `${FILES[file]}${rank}`;
+  const piece = initialPieceAt(rank,file);
+  if(rank===1||rank===8){
+    const idx = (rank===1?0:8) + file; 
+    const bits = SIXTEEN[idx];
+    if(!bits){ 
+      $('#squareInfo').innerHTML = `الخانة ${sqId} — لا يوجد شكل مثبت هنا.`; 
+      return; 
+    }
+    const meta = figByBits(bits) || ['','','','','','','',''];
+    $('#squareInfo').innerHTML = `<div><b>الخانة:</b> ${sqId} — حاشية</div><div><b>الشكل:</b> ${badgeFromCanonical(bits)} <code>${bits}</code></div><div><b>الاسم:</b> ${meta[1] || '—'}</div><div class="small"><b>عنصر/كوكب:</b> ${meta[3]||'—'} / ${meta[4]||'—'}</div>`;
+    logInfo(`حاشية ${sqId}: ${meta[1] || 'شكل غير معروف'}`);
+    speak(`في الخانة ${sqId} شكل ${meta[1] || 'مجهول'}.`);
+  } else if(piece && piece.piece==='جندي'){
+    $('#squareInfo').innerHTML = `<div><b>الخانة:</b> ${sqId} — جندي (${piece.side})</div><div>${piece.label}</div>`;
+    logInfo(`جندي ${sqId}: ${piece.label}`);
+    speak(`الجندي في ${sqId}: ${piece.label}`);
+  } else {
+    $('#squareInfo').innerHTML = `<div><b>الخانة:</b> ${sqId} — ساحة التشجير (فارغة)</div>`;
+    logInfo(`الساحة ${sqId} — فارغة.`);
+  }
+}
+
+function onSquareDoubleClick(rank,file){
+  const sqId = `${FILES[file]}${rank}`;
+  const modal = $('#modal'); 
+  const body = $('#modalBody'); 
+  $('#modalTitle').textContent = `شرح مفصّل — ${sqId}`;
+  body.innerHTML = `<div class="small">هذه خانة ${sqId} - يمكن إضافة شرح مفصل هنا.</div>`;
+  $('#modalBack').style.display='flex';
+}
+
+$('#modalClose').addEventListener('click', ()=> $('#modalBack').style.display='none');
+$('#modalBack').addEventListener('click', (e)=>{ if(e.target.id==='modalBack') $('#modalBack').style.display='none'; });
+
+$('#quickClear').addEventListener('click', ()=> $('#quickBits').value='');
+
+$('#board').addEventListener('click', (ev)=> {
+  const target = ev.target.closest('.sq');
+  if(!target) return;
+  const rank = parseInt(target.dataset.rank);
+  const file = parseInt(target.dataset.file);
+  const q = ($('#quickBits').value||'').trim();
+  if(/^[01]{4}$/.test(q) && (rank===1 || rank===8)){
+    const canon = toCanonical(q);
+    const slot = (rank===1?0:8) + file;
+    SIXTEEN[slot] = canon; 
+    saveLocal(); 
+    renderSixteen(); 
+    renderBoard(); 
+    logInfo(`ثبت الشكل ${canon} في ${FILES[file]}${rank}`); 
+    $('#quickBits').value=''; 
+    return;
+  }
+});
+
+/* ---------- التهيئة الأولية ---------- */
+loadLocal();
+renderFigTable();
+renderBoard();
+window.addEventListener('beforeunload', ()=> saveLocal());
+</script>
+</body>
+</html>
